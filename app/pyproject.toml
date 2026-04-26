@@ -1,0 +1,14 @@
+[project]
+name = "app"
+version = "0.1.0"
+requires-python = ">=3.12"
+dependencies = [
+    "fastapi>=0.136.1",
+    "langchain>=1.2.15",
+    "langchain-openai>=1.2.1",
+    "langgraph>=1.1.9",
+    "pandas>=3.0.2",
+    "python-dotenv>=1.2.2",
+    "tabulate>=0.10.0",
+    "uvicorn>=0.46.0",
+]
