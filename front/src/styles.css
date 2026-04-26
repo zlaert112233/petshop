@@ -651,6 +651,23 @@ button:disabled {
   color: #ffffff;
 }
 
+.streaming-text {
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.streaming-text::after {
+  content: "";
+  display: inline-block;
+  width: 6px;
+  height: 1em;
+  margin-left: 2px;
+  border-radius: 999px;
+  background: #2563eb;
+  vertical-align: -0.15em;
+  animation: pulse 1s ease-in-out infinite;
+}
+
 .quick-actions {
   display: flex;
   flex-wrap: wrap;

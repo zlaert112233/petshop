@@ -26,19 +26,20 @@ FinMatrix 是一个面向宠物电商经营场景的 AI Agent 演示项目。它
 │   ├── graph.py         # LangGraph Agent 编排和模型绑定
 │   └── tools.py         # 数据查询、利润核算、工单创建等工具
 ├── data/
-│   ├── douyin_data.json # 抖音渠道模拟数据
-│   ├── tmall_data.json  # 天猫渠道模拟数据
-│   └── erp.db           # ERP 成本和库存 SQLite 数据
+│   ├── douyin_data.json # 抖音渠道模拟数据，由脚本生成
+│   ├── tmall_data.json  # 天猫渠道模拟数据，由脚本生成
+│   └── erp.db           # ERP 成本和库存 SQLite 数据，由脚本生成
 ├── front/
 │   ├── src/             # Vue 前端源码
 │   ├── package.json
 │   └── vite.config.js
+├── app/pyproject.toml   # 后端 uv 项目配置
+├── app/uv.lock          # 后端依赖锁文件
 ├── tests/
 │   └── test_main.py
 ├── Dockerfile
 ├── docker-compose.yml
 ├── nginx.conf
-├── requirements.txt
 └── README.md
 ```
 
@@ -60,14 +61,30 @@ OPENAI_API_BASE=https://api.deepseek.com/v1
 
 `.env` 已被 Git 和 Docker build context 排除，不要提交真实密钥。
 
+## 初始化演示数据
+
+项目运行依赖 `data/` 下的 JSON 和 SQLite 演示数据。首次启动前执行：
+
+```powershell
+python scripts\init_sample_data.py
+```
+
+如需覆盖已有数据：
+
+```powershell
+python scripts\init_sample_data.py --force
+```
+
 ## 本地开发启动
 
 ### 1. 启动后端
 
 ```powershell
 cd F:\code\petshop\pet-ecommerce-agent
-pip install -r requirements.txt
-uvicorn app.main:app --host 127.0.0.1 --port 8001 --reload
+python scripts\init_sample_data.py
+cd app
+uv sync --locked
+uv run uvicorn app.main:app --host 127.0.0.1 --port 8001 --reload
 ```
 
 后端接口文档：
@@ -151,7 +168,8 @@ Docker 构建会使用多阶段镜像：
 后端语法检查：
 
 ```powershell
-python -m py_compile app\main.py app\graph.py app\tools.py
+cd app
+uv run python -m py_compile app\main.py app\graph.py app\tools.py
 ```
 
 前端测试和构建：

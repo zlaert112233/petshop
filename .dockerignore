@@ -45,8 +45,4 @@ dist/
 front/dist/
 build/
 
-Dockerfile
-docker-compose.yml
-.dockerignore
-nginx.conf
 DOCKER_README.md

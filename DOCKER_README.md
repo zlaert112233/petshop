@@ -45,7 +45,7 @@ cp .env.example .env
 ### 3. 构建并启动
 
 ```bash
-docker-compose up -d
+docker compose up -d
 ```
 
 ### 4. 访问服务
@@ -70,19 +70,19 @@ docker-compose up -d
 
 ```bash
 # 启动服务
-docker-compose up -d
+docker compose up -d
 
 # 查看日志
-docker-compose logs -f
+docker compose logs -f
 
 # 停止服务
-docker-compose down
+docker compose down
 
 # 重建镜像
-docker-compose up -d --build
+docker compose up -d --build
 
 # 进入容器
-docker-compose exec app bash
+docker compose exec app bash
 ```
 
 ---
@@ -99,7 +99,7 @@ docker-compose exec app bash
 
 ### 容器无法启动
 ```bash
-docker-compose logs app
+docker compose logs app
 ```
 
 ### 端口冲突

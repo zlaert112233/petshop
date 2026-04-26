@@ -14,12 +14,18 @@ export function useChatStream({ addTicket }) {
     {
       id: 'welcome',
       role: 'assistant',
-      html: '您好，我是 FinMatrix 财务分析 Agent。<br><br>请输入您的问题，或点击下方快捷按钮开始分析。',
+      displayText: '您好，我是 FinMatrix 财务分析 Agent。\n\n请输入您的问题，或点击下方快捷按钮开始分析。',
+      html: '',
+      isComplete: true,
       pendingAction: null
     }
   ])
   const traceItems = ref([])
   const isStreaming = ref(false)
+
+  function wait(ms) {
+    return new Promise((resolve) => setTimeout(resolve, ms))
+  }
 
   function renderMarkdown(text) {
     const pendingAction = resolvePendingAction(text)
@@ -67,19 +73,52 @@ export function useChatStream({ addTicket }) {
     const assistantMessage = {
       id: `${Date.now()}-assistant`,
       role: 'assistant',
-      html: '<span class="animate-pulse">思考中...</span>',
+      displayText: '思考中...',
+      html: '',
+      isComplete: false,
       pendingAction: null
     }
     messages.value.push(assistantMessage)
 
     isStreaming.value = true
     let buffer = ''
+    let typewriterQueue = ''
+    let typewriterRunning = false
 
     try {
+      assistantMessage.displayText = ''
       const reader = await openChatStream(message)
       const decoder = new TextDecoder()
       let pendingChunk = ''
       let streamDone = false
+
+      async function flushTypewriter() {
+        if (typewriterRunning) return
+
+        typewriterRunning = true
+        try {
+          while (typewriterQueue.length > 0) {
+            const nextChars = typewriterQueue.slice(0, 1)
+            typewriterQueue = typewriterQueue.slice(nextChars.length)
+            assistantMessage.displayText += nextChars
+            await nextTick()
+            await wait(/\s/.test(nextChars) ? 6 : 18)
+          }
+        } finally {
+          typewriterRunning = false
+        }
+      }
+
+      function enqueueToken(content) {
+        typewriterQueue += content
+        void flushTypewriter()
+      }
+
+      async function drainTypewriter() {
+        while (typewriterQueue.length > 0 || typewriterRunning) {
+          await wait(16)
+        }
+      }
 
       async function processLines(lines) {
         for (const line of lines) {
@@ -109,10 +148,7 @@ export function useChatStream({ addTicket }) {
               })
             } else if (data.type === 'token') {
               buffer += data.content
-              const rendered = renderMarkdown(buffer)
-              assistantMessage.html = rendered.html
-              assistantMessage.pendingAction = rendered.pendingAction
-              await nextTick()
+              enqueueToken(data.content)
             } else if (data.type === 'error') {
               throw new Error(data.message)
             }
@@ -139,13 +175,21 @@ export function useChatStream({ addTicket }) {
       if (pendingChunk.trim()) {
         await processLines([pendingChunk])
       }
+
+      await drainTypewriter()
+      const rendered = renderMarkdown(buffer)
+      assistantMessage.html = rendered.html
+      assistantMessage.pendingAction = rendered.pendingAction
+      assistantMessage.isComplete = true
     } catch (error) {
       appendTrace({
         type: 'error',
         title: 'Error',
         body: error.message
       })
-      assistantMessage.html = `<span class="text-danger">系统错误: ${escapeHtml(error.message)}</span>`
+      assistantMessage.displayText = `系统错误: ${error.message}`
+      assistantMessage.html = `<span class="text-danger">${escapeHtml(assistantMessage.displayText)}</span>`
+      assistantMessage.isComplete = true
       assistantMessage.pendingAction = null
     } finally {
       isStreaming.value = false

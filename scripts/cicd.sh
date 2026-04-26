@@ -49,17 +49,17 @@ stage_check() {
     
     cd "$PROJECT_DIR"
     
-    # 检查 Python 语法
-    log "  检查 Python 语法..."
-    python3 -m py_compile app/main.py app/graph.py app/tools.py
-    success "  ✅ Python 语法检查通过"
-    
-    # 检查 requirements.txt 是否存在
-    if [ ! -f "requirements.txt" ]; then
-        error "  ❌ requirements.txt 不存在"
+    # 检查 uv 项目文件
+    if [ ! -f "app/pyproject.toml" ] || [ ! -f "app/uv.lock" ]; then
+        error "  ❌ app/pyproject.toml 或 app/uv.lock 不存在"
         exit 1
     fi
-    success "  ✅ 依赖文件存在"
+    success "  ✅ uv 依赖文件存在"
+
+    # 检查 Python 语法
+    log "  检查 Python 语法..."
+    (cd app && uv run python -m py_compile app/main.py app/graph.py app/tools.py)
+    success "  ✅ Python 语法检查通过"
     
     # 检查 Dockerfile 是否存在
     if [ ! -f "Dockerfile" ]; then
@@ -89,16 +89,8 @@ stage_test() {
     if [ -d "tests" ] && [ "$(ls -A tests/ 2>/dev/null)" ]; then
         log "  发现测试目录，运行测试..."
         
-        # 激活虚拟环境（如果存在）
-        if [ -d "venv" ]; then
-            source venv/bin/activate
-        fi
-        
-        # 安装依赖
-        pip install -q pytest pytest-asyncio 2>/dev/null || true
-        
-        # 运行测试
-        if pytest tests/ -v 2>&1 | tee -a "$LOG_FILE"; then
+        # 运行测试（pytest 作为 CI 环境依赖提供，不写入运行时依赖）
+        if (cd app && uv run --with pytest python -m pytest ../tests -v) 2>&1 | tee -a "$LOG_FILE"; then
             success "  ✅ 测试通过"
         else
             error "  ❌ 测试失败"
@@ -107,6 +99,14 @@ stage_test() {
     else
         warning "  ⚠️  未发现测试文件，跳过测试阶段"
         warning "  💡 建议创建 tests/ 目录编写单元测试"
+    fi
+
+    if [ -f "front/package.json" ]; then
+        log "  运行前端测试与构建..."
+        (cd front && npm ci && npm test && npm run build) 2>&1 | tee -a "$LOG_FILE"
+        success "  ✅ 前端测试与构建通过"
+    else
+        warning "  ⚠️  未发现 front/package.json，跳过前端测试"
     fi
 }
 
@@ -117,6 +117,10 @@ stage_build() {
     log "🔨 阶段 3: 构建 Docker 镜像"
     
     cd "$PROJECT_DIR"
+
+    log "  检查 Docker Compose 配置..."
+    docker compose config --quiet
+    success "  ✅ Docker Compose 配置检查通过"
     
     # 构建镜像
     log "  构建镜像: ${DOCKER_IMAGE}:${DOCKER_TAG}"
@@ -143,7 +147,7 @@ stage_deploy() {
     
     # 停止旧容器
     log "  停止旧容器..."
-    docker-compose down 2>/dev/null || true
+    docker compose down 2>/dev/null || true
     
     # 清理旧镜像（保留最近3个）
     log "  清理旧镜像..."
@@ -155,7 +159,7 @@ stage_deploy() {
     
     # 启动新容器
     log "  启动新容器..."
-    if docker-compose up -d 2>&1 | tee -a "$LOG_FILE"; then
+    if docker compose up -d 2>&1 | tee -a "$LOG_FILE"; then
         success "  ✅ 部署成功"
     else
         error "  ❌ 部署失败"

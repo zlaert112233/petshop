@@ -93,7 +93,8 @@ function handleReject(message) {
             <template v-if="message.role === 'assistant'">
               <div class="message-avatar">AI</div>
               <div class="bubble bubble-ai ai-content">
-                <div v-html="message.html"></div>
+                <div v-if="message.isComplete" v-html="message.html"></div>
+                <div v-else class="streaming-text">{{ message.displayText }}</div>
                 <ConfirmActionCard
                   v-if="message.pendingAction"
                   :action="message.pendingAction"
