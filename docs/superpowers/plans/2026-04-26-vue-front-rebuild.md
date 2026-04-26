@@ -2,7 +2,7 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** Rebuild `财务数据整合与分析Agent.html` as a Vue 3 + Vite app in `front/`.
+**Goal:** Rebuild the legacy single-file frontend as a Vue 3 + Vite app in `front/`.
 
 **Architecture:** Keep the FastAPI backend as the source of `/api/*` and build a separate Vue frontend that proxies API calls during development. Preserve the existing dashboard, copilot chat, data preview, and ticket workflows while splitting the single HTML file into focused Vue components and composables.
 
@@ -56,7 +56,7 @@
 ### Task 4: Docs And Verification
 
 **Files:**
-- Create: `front/README.md`
+- Update: `README.md`
 - Modify: `.gitignore`
 
 - [x] Document backend and frontend startup commands.

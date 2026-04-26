@@ -1,28 +1,32 @@
-# 使用官方 Python 3.11 镜像作为基础
-FROM python:3.11-slim
+FROM node:22-alpine AS frontend-builder
 
-# 设置工作目录
+WORKDIR /frontend
+
+COPY front/package*.json ./
+RUN npm ci
+
+COPY front/ ./
+RUN npm run build
+
+FROM nginx:alpine AS frontend
+
+COPY nginx.conf /etc/nginx/nginx.conf
+COPY --from=frontend-builder /frontend/dist /usr/share/nginx/html
+
+FROM python:3.11-slim AS backend
+
 WORKDIR /app
 
-# 安装系统依赖
 RUN apt-get update && apt-get install -y \
     gcc \
     && rm -rf /var/lib/apt/lists/*
 
-# 复制依赖文件
 COPY requirements.txt .
-
-# 安装 Python 依赖
 RUN pip install --no-cache-dir -r requirements.txt
 
-# 复制应用代码
 COPY app/ ./app/
 COPY data/ ./data/
-COPY 财务数据整合与分析Agent.html .
-COPY .env .
 
-# 暴露端口
 EXPOSE 8000
 
-# 启动命令（同时提供 API 和静态文件）
-CMD ["python", "app/main.py"]
+CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000"]

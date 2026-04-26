@@ -5,8 +5,7 @@ import os
 sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from fastapi import FastAPI, Request
-from fastapi.responses import StreamingResponse, FileResponse
-from fastapi.staticfiles import StaticFiles
+from fastapi.responses import StreamingResponse
 from fastapi.middleware.cors import CORSMiddleware
 import json
 import pandas as pd
@@ -17,8 +16,6 @@ from dotenv import load_dotenv
 load_dotenv()
 
 from app.graph import agent_app
-from langchain_core.messages import AIMessage, ToolMessage
-
 app = FastAPI()
 
 # Allow CORS for development
@@ -30,13 +27,16 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-# Mount static files (the HTML frontend)
 current_dir = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-app.mount("/static", StaticFiles(directory=current_dir), name="static")
 
 @app.get("/")
 async def read_root():
-    return FileResponse(os.path.join(current_dir, "财务数据整合与分析Agent.html"))
+    return {
+        "service": "FinMatrix Financial Agent API",
+        "status": "ok",
+        "docs": "/docs",
+        "frontend": "Run the Vue app from ./front",
+    }
 
 @app.post("/api/chat")
 async def chat_endpoint(request: Request):

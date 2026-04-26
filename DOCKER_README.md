@@ -59,7 +59,7 @@ docker-compose up -d
 
 | 文件 | 说明 |
 |------|------|
-| `Dockerfile` | Python 应用镜像构建 |
+| `Dockerfile` | 构建 Vue 前端并打包 Python 后端 |
 | `docker-compose.yml` | 多服务编排 |
 | `.dockerignore` | 排除不需要的文件 |
 | `nginx.conf` | Nginx 反向代理配置 |
