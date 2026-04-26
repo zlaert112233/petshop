@@ -95,15 +95,15 @@ export function useChatStream({ addTicket }) {
             assistantMessage.displayText += nextChars
             await nextTick()
             if (/[0-9]/.test(nextChars)) {
-              await wait(120)
+              await wait(30)
               continue
             }
             if (/[0-9,.%¥￥-]/.test(nextChars)) {
-              await wait(90)
+              await wait(25)
             } else if (/\s/.test(nextChars)) {
-              await wait(18)
+              await wait(5)
             } else {
-              await wait(46)
+              await wait(13)
             }
           }
         } finally {
