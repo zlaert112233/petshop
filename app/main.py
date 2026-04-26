@@ -63,6 +63,7 @@ async def chat_endpoint(request: Request):
         try:
             print("🚀 Starting LangGraph stream...")
             event_count = 0
+            ai_output_parts = []
             
             async for event in agent_app.astream_events(inputs, config=config, version="v1"):
                 event_count += 1
@@ -76,6 +77,7 @@ async def chat_endpoint(request: Request):
                 if kind == "on_chat_model_stream":
                     content = event["data"]["chunk"].content
                     if content:
+                        ai_output_parts.append(content)
                         yield f"data: {json.dumps({'type': 'token', 'content': content})}\n\n"
                 
                 # 2. Tool Call Start - Enhanced with params
@@ -106,6 +108,9 @@ async def chat_endpoint(request: Request):
                     yield f"data: {json.dumps({'type': 'tool_end', 'tool': tool_name, 'output': tool_output}, ensure_ascii=False, default=str)}\n\n"
             
             print(f"\n📊 Total events processed: {event_count}")
+            full_ai_output = "".join(ai_output_parts)
+            print("🤖 AI OUTPUT FULL:")
+            print(full_ai_output if full_ai_output else "   <empty>")
             print(f"{'='*60}")
             print(f"✅ RESPONSE COMPLETE")
             print(f"{'='*60}\n")

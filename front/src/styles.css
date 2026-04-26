@@ -673,13 +673,12 @@ button:disabled {
   color: #ffffff;
 }
 
-.streaming-text {
+.streaming-markdown {
   min-height: 1.65em;
-  white-space: pre-wrap;
   word-break: break-word;
 }
 
-.streaming-text::after {
+.streaming-markdown.is-typing::after {
   content: "";
   display: inline-block;
   width: 6px;
@@ -689,10 +688,6 @@ button:disabled {
   background: #2563eb;
   vertical-align: -0.15em;
   animation: pulse 1s ease-in-out infinite;
-}
-
-.streaming-markdown {
-  word-break: break-word;
 }
 
 .quick-actions {

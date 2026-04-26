@@ -2,6 +2,7 @@
 import { nextTick, ref, watch } from 'vue'
 import { Send } from 'lucide-vue-next'
 import ConfirmActionCard from '../components/ConfirmActionCard.vue'
+import StreamingMarkdown from '../components/StreamingMarkdown.vue'
 import { useChatStream } from '../composables/useChatStream'
 
 const props = defineProps({
@@ -97,8 +98,7 @@ function handleReject(message) {
             <template v-if="message.role === 'assistant'">
               <div class="message-avatar">AI</div>
               <div class="bubble bubble-ai ai-content">
-                <div v-if="message.isTyping" class="streaming-text">{{ message.displayText }}</div>
-                <div v-else class="streaming-markdown" v-html="message.html"></div>
+                <StreamingMarkdown :text="message.markdownText" :is-typing="message.isTyping" />
                 <ConfirmActionCard
                   v-if="!message.isTyping && message.pendingAction"
                   :action="message.pendingAction"

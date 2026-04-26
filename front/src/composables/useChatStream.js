@@ -1,12 +1,6 @@
 import { nextTick, reactive, ref } from 'vue'
-import { marked } from 'marked'
 import { openChatStream } from '../api/client'
-import { escapeHtml, resolvePendingAction, stripConfirmActions } from '../utils/agentActions'
-
-marked.setOptions({
-  gfm: true,
-  breaks: true
-})
+import { resolvePendingAction, stripConfirmActions } from '../utils/agentActions'
 
 export function useChatStream({ addTicket }) {
   const input = ref('')
@@ -18,18 +12,10 @@ export function useChatStream({ addTicket }) {
     return new Promise((resolve) => setTimeout(resolve, ms))
   }
 
-  function renderMarkdown(text) {
+  function prepareAssistantText(text) {
     const pendingAction = resolvePendingAction(text)
     const cleanText = stripConfirmActions(text)
-    let html
-
-    try {
-      html = marked.parse(cleanText)
-    } catch {
-      html = escapeHtml(cleanText).replace(/\n/g, '<br>')
-    }
-
-    return { html, pendingAction }
+    return { cleanText, pendingAction }
   }
 
   function appendTrace(item) {
@@ -65,7 +51,7 @@ export function useChatStream({ addTicket }) {
       id: `${Date.now()}-assistant`,
       role: 'assistant',
       displayText: '',
-      html: '',
+      markdownText: '',
       isTyping: true,
       pendingAction: null
     })
@@ -93,6 +79,7 @@ export function useChatStream({ addTicket }) {
             const nextChars = typewriterQueue.slice(0, 1)
             typewriterQueue = typewriterQueue.slice(nextChars.length)
             assistantMessage.displayText += nextChars
+            assistantMessage.markdownText = stripConfirmActions(assistantMessage.displayText)
             await nextTick()
             if (/[0-9]/.test(nextChars)) {
               await wait(30)
@@ -179,9 +166,9 @@ export function useChatStream({ addTicket }) {
       }
 
       await drainTypewriter()
-      await wait(1200)
-      const rendered = renderMarkdown(assistantMessage.displayText || buffer)
-      assistantMessage.html = rendered.html
+      await wait(300)
+      const rendered = prepareAssistantText(assistantMessage.displayText || buffer)
+      assistantMessage.markdownText = rendered.cleanText
       assistantMessage.pendingAction = rendered.pendingAction
       assistantMessage.isTyping = false
     } catch (error) {
@@ -191,7 +178,7 @@ export function useChatStream({ addTicket }) {
         body: error.message
       })
       assistantMessage.displayText = `系统错误: ${error.message}`
-      assistantMessage.html = `<span class="text-danger">${escapeHtml(assistantMessage.displayText)}</span>`
+      assistantMessage.markdownText = assistantMessage.displayText
       assistantMessage.isTyping = false
       assistantMessage.pendingAction = null
     } finally {
