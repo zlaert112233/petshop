@@ -63,10 +63,17 @@ log/
 # Docker
 docker-compose.override.yml
 
+# Frontend
+front/node_modules/
+front/dist/
+front/.vite/
+front/coverage/
+
 # Project Specific
 *.pdf
 *.html
 !README.html
+!front/index.html
 
 # Data (keep structure, ignore large files)
 data/*.csv
