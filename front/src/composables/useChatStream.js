@@ -1,4 +1,4 @@
-import { nextTick, ref } from 'vue'
+import { nextTick, reactive, ref } from 'vue'
 import { marked } from 'marked'
 import { openChatStream } from '../api/client'
 import { escapeHtml, resolvePendingAction, stripConfirmActions } from '../utils/agentActions'
@@ -10,16 +10,7 @@ marked.setOptions({
 
 export function useChatStream({ addTicket }) {
   const input = ref('')
-  const messages = ref([
-    {
-      id: 'welcome',
-      role: 'assistant',
-      displayText: '您好，我是 FinMatrix 财务分析 Agent。\n\n请输入您的问题，或点击下方快捷按钮开始分析。',
-      html: '',
-      isComplete: true,
-      pendingAction: null
-    }
-  ])
+  const messages = ref([])
   const traceItems = ref([])
   const isStreaming = ref(false)
 
@@ -70,20 +61,21 @@ export function useChatStream({ addTicket }) {
     input.value = ''
     traceItems.value = [{ id: 'reasoning', type: 'status', text: 'Agent is reasoning...' }]
 
-    const assistantMessage = {
+    const assistantMessage = reactive({
       id: `${Date.now()}-assistant`,
       role: 'assistant',
-      displayText: '思考中...',
+      displayText: '',
       html: '',
-      isComplete: false,
+      isTyping: true,
       pendingAction: null
-    }
+    })
     messages.value.push(assistantMessage)
 
     isStreaming.value = true
     let buffer = ''
     let typewriterQueue = ''
     let typewriterRunning = false
+    let typewriterPromise = Promise.resolve()
 
     try {
       assistantMessage.displayText = ''
@@ -102,7 +94,17 @@ export function useChatStream({ addTicket }) {
             typewriterQueue = typewriterQueue.slice(nextChars.length)
             assistantMessage.displayText += nextChars
             await nextTick()
-            await wait(/\s/.test(nextChars) ? 6 : 18)
+            if (/[0-9]/.test(nextChars)) {
+              await wait(120)
+              continue
+            }
+            if (/[0-9,.%¥￥-]/.test(nextChars)) {
+              await wait(90)
+            } else if (/\s/.test(nextChars)) {
+              await wait(18)
+            } else {
+              await wait(46)
+            }
           }
         } finally {
           typewriterRunning = false
@@ -111,12 +113,12 @@ export function useChatStream({ addTicket }) {
 
       function enqueueToken(content) {
         typewriterQueue += content
-        void flushTypewriter()
+        typewriterPromise = typewriterPromise.then(flushTypewriter)
       }
 
       async function drainTypewriter() {
         while (typewriterQueue.length > 0 || typewriterRunning) {
-          await wait(16)
+          await typewriterPromise
         }
       }
 
@@ -177,10 +179,11 @@ export function useChatStream({ addTicket }) {
       }
 
       await drainTypewriter()
-      const rendered = renderMarkdown(buffer)
+      await wait(1200)
+      const rendered = renderMarkdown(assistantMessage.displayText || buffer)
       assistantMessage.html = rendered.html
       assistantMessage.pendingAction = rendered.pendingAction
-      assistantMessage.isComplete = true
+      assistantMessage.isTyping = false
     } catch (error) {
       appendTrace({
         type: 'error',
@@ -189,7 +192,7 @@ export function useChatStream({ addTicket }) {
       })
       assistantMessage.displayText = `系统错误: ${error.message}`
       assistantMessage.html = `<span class="text-danger">${escapeHtml(assistantMessage.displayText)}</span>`
-      assistantMessage.isComplete = true
+      assistantMessage.isTyping = false
       assistantMessage.pendingAction = null
     } finally {
       isStreaming.value = false

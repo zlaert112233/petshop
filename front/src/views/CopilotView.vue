@@ -84,6 +84,10 @@ function handleReject(message) {
     <div class="copilot-layout">
       <div class="chat-area">
         <div ref="chatHistory" class="chat-history">
+          <div v-if="messages.length === 0" class="chat-empty">
+            <h2>FinMatrix 财务分析 Agent</h2>
+            <p>输入问题，或点击下方快捷按钮开始分析。</p>
+          </div>
           <div
             v-for="message in messages"
             :key="message.id"
@@ -93,10 +97,10 @@ function handleReject(message) {
             <template v-if="message.role === 'assistant'">
               <div class="message-avatar">AI</div>
               <div class="bubble bubble-ai ai-content">
-                <div v-if="message.isComplete" v-html="message.html"></div>
-                <div v-else class="streaming-text">{{ message.displayText }}</div>
+                <div v-if="message.isTyping" class="streaming-text">{{ message.displayText }}</div>
+                <div v-else class="streaming-markdown" v-html="message.html"></div>
                 <ConfirmActionCard
-                  v-if="message.pendingAction"
+                  v-if="!message.isTyping && message.pendingAction"
                   :action="message.pendingAction"
                   @confirm="(action) => handleConfirm(message, action)"
                   @reject="handleReject(message)"
